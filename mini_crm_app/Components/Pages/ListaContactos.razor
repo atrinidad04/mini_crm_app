@@ -1,0 +1,148 @@
+﻿@page "/contactos"
+@using mini_crm_app.ContactosApp.Data.Models
+@using mini_crm_app.Services
+@using static mini_crm_app.Services.ContactosServices
+@rendermode InteractiveServer
+@inject IContactosService ContactosService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Gestión de Contactos</PageTitle>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>
+            <i class="bi bi-person-lines-fill"></i> Mis Contactos
+        </h1>
+        <a href="/contacto/crear" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Crear Nuevo
+        </a>
+    </div>
+
+    @if (mensajeExito)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle"></i> @textoMensaje
+            <button type="button" class="btn-close" @onclick="() => mensajeExito = false"></button>
+        </div>
+    }
+
+    @if (cargando)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+            <p class="mt-2">Cargando contactos...</p>
+        </div>
+    }
+    else if (contactos == null || !contactos.Any())
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> No hay contactos registrados.
+            <a href="/contacto/crear">Crear el primero</a>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var contacto in contactos)
+            {
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-person-circle"></i> @contacto.Nombre
+                            </h5>
+                            <p class="card-text">
+                                <small class="text-muted">
+                                    <i class="bi bi-envelope"></i> @contacto.Email
+                                </small>
+                            </p>
+                            @if (!string.IsNullOrEmpty(contacto.Telefono))
+                            {
+                                <p class="card-text">
+                                    <small><i class="bi bi-telephone"></i> @contacto.Telefono</small>
+                                </p>
+                            }
+                            @if (!string.IsNullOrEmpty(contacto.Empresa))
+                            {
+                                <p class="card-text">
+                                    <small><i class="bi bi-building"></i> @contacto.Empresa</small>
+                                </p>
+                            }
+                            @if (!string.IsNullOrEmpty(contacto.Notas))
+                            {
+                                <p class="card-text text-muted small">
+                                    @contacto.Notas
+                                </p>
+                            }
+                            <p class="card-text">
+                                <small class="text-muted">
+                                    Creado: @contacto.FechaCreacion.ToString("dd/MM/yyyy")
+                                </small>
+                            </p>
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <div class="d-flex gap-2">
+                                <a href="/contacto/editar/@contacto.Id" class="btn btn-sm btn-outline-primary flex-fill">
+                                    <i class="bi bi-pencil"></i> Editar
+                                </a>
+                                <button @onclick="() => ConfirmarEliminar(contacto)"
+                                        class="btn btn-sm btn-outline-danger flex-fill">
+                                    <i class="bi bi-trash"></i> Eliminar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<Contacto>? contactos;
+    private bool cargando = true;
+    private bool mensajeExito = false;
+    private string textoMensaje = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarContactos();
+    }
+
+    private async Task CargarContactos()
+    {
+        cargando = true;
+        contactos = await ContactosService.GetContactosAsync();
+        cargando = false;
+    }
+
+    private async Task ConfirmarEliminar(Contacto contacto)
+    {
+        bool confirmado = await JS.InvokeAsync<bool>(
+            "confirm",
+            $"¿Está seguro de eliminar el contacto '{contacto.Nombre}'?"
+        );
+
+        if (confirmado)
+        {
+            bool resultado = await ContactosService.EliminarContactoAsync(contacto.Id);
+
+            if (resultado)
+            {
+                textoMensaje = $"Contacto '{contacto.Nombre}' eliminado correctamente";
+                mensajeExito = true;
+                await CargarContactos();
+
+                // Ocultar mensaje después de 3 segundos
+                _ = Task.Delay(3000).ContinueWith(_ =>
+                {
+                    mensajeExito = false;
+                    InvokeAsync(StateHasChanged);
+                });
+            }
+        }
+    }
+}

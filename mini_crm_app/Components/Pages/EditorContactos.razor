@@ -1,0 +1,123 @@
+﻿@page "/contacto/crear"
+@page "/contacto/editar/{Id:int}"
+@rendermode InteractiveServer
+@using ContactosApp.Data.Models
+@using mini_crm_app.Services
+@using static mini_crm_app.Services.ContactosServices
+@inject IContactosService ContactosService
+@inject NavigationManager Navigation
+
+<PageTitle>@(Id == 0 ? "Crear Contacto" : "Editar Contacto")</PageTitle>
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="d-flex align-items-center mb-4">
+                <button class="btn btn-link ps-0" @onclick="Volver">
+                    <i class="bi bi-arrow-left"></i> Volver
+                </button>
+                <h2 class="ms-3 mb-0">
+                    <i class="bi bi-person-@(Id == 0 ? "plus" : "gear")"></i>
+                    @(Id == 0 ? "Crear Nuevo Contacto" : "Editar Contacto")
+                </h2>
+            </div>
+
+            @if (cargando)
+            {
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                    <p class="mt-2">Cargando datos...</p>
+                </div>
+            }
+            else if (contacto == null)
+            {
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle"></i> 
+                    No se encontró el contacto solicitado.
+                </div>
+            }
+            else
+            {
+                <FormularioContacto 
+                    ContactoActual="@contacto"
+                    OnSubmitCallback="@Guardar"
+                    OnCancelarCallback="@Volver"
+                    TextoBotonGuardar="@(Id == 0 ? "Crear Contacto" : "Guardar Cambios")"
+                    MensajeError="@mensajeError"
+                    Guardando="@guardando" />
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Contacto? contacto;
+    private bool cargando = true;
+    private bool guardando = false;
+    private string mensajeError = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        cargando = true;
+        mensajeError = string.Empty;
+
+        if (Id == 0)
+        {
+            // Modo crear: nuevo contacto
+            contacto = new Contacto();
+        }
+        else
+        {
+            // Modo editar: cargar contacto existente
+            contacto = await ContactosService.GetContactoByIdAsync(Id);
+            
+            if (contacto == null)
+            {
+                // Contacto no encontrado
+                mensajeError = "El contacto solicitado no existe.";
+            }
+        }
+
+        cargando = false;
+    }
+
+    private async Task Guardar(Contacto contactoGuardar)
+    {
+        guardando = true;
+        mensajeError = string.Empty;
+
+        try
+        {
+            bool resultado = await ContactosService.GuardarContactoAsync(contactoGuardar);
+
+            if (resultado)
+            {
+                // Éxito: redirigir a la lista
+                Navigation.NavigateTo("/contactos");
+            }
+            else
+            {
+                // Error: email duplicado u otro problema
+                mensajeError = "No se pudo guardar el contacto. El email ya está registrado.";
+            }
+        }
+        catch (Exception ex)
+        {
+            mensajeError = $"Error al guardar: {ex.Message}";
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private void Volver()
+    {
+        Navigation.NavigateTo("/contactos");
+    }
+}

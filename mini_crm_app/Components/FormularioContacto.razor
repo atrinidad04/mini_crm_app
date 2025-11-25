@@ -1,0 +1,90 @@
+﻿@using ContactosApp.Data.Models
+@using System.ComponentModel.DataAnnotations
+
+<EditForm Model="@ContactoActual" OnValidSubmit="@HandleValidSubmit">
+    <DataAnnotationsValidator />
+
+    <div class="card">
+        <div class="card-body">
+            <div class="mb-3">
+                <label for="nombre" class="form-label">Nombre *</label>
+                <InputText id="nombre" class="form-control" @bind-Value="ContactoActual.Nombre" />
+                <ValidationMessage For="@(() => ContactoActual.Nombre)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="email" class="form-label">Email *</label>
+                <InputText id="email" type="email" class="form-control" @bind-Value="ContactoActual.Email" />
+                <ValidationMessage For="@(() => ContactoActual.Email)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="telefono" class="form-label">Teléfono</label>
+                <InputText id="telefono" class="form-control" @bind-Value="ContactoActual.Telefono" />
+                <ValidationMessage For="@(() => ContactoActual.Telefono)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="empresa" class="form-label">Empresa</label>
+                <InputText id="empresa" class="form-control" @bind-Value="ContactoActual.Empresa" />
+                <ValidationMessage For="@(() => ContactoActual.Empresa)" />
+            </div>
+
+            <div class="mb-3">
+                <label for="notas" class="form-label">Notas</label>
+                <InputTextArea id="notas" class="form-control" rows="3" @bind-Value="ContactoActual.Notas" />
+                <ValidationMessage For="@(() => ContactoActual.Notas)" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(MensajeError))
+            {
+                <div class="alert alert-danger" role="alert">
+                    @MensajeError
+                </div>
+            }
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary" disabled="@Guardando">
+                    @if (Guardando)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                    }
+                    @TextoBotonGuardar
+                </button>
+                <button type="button" class="btn btn-secondary" @onclick="OnCancelar" disabled="@Guardando">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+</EditForm>
+
+@code {
+    [Parameter]
+    public Contacto ContactoActual { get; set; } = new();
+
+    [Parameter]
+    public EventCallback<Contacto> OnSubmitCallback { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancelarCallback { get; set; }
+
+    [Parameter]
+    public string TextoBotonGuardar { get; set; } = "Guardar";
+
+    [Parameter]
+    public string MensajeError { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Guardando { get; set; }
+
+    private async Task HandleValidSubmit()
+    {
+        await OnSubmitCallback.InvokeAsync(ContactoActual);
+    }
+
+    private async Task OnCancelar()
+    {
+        await OnCancelarCallback.InvokeAsync();
+    }
+}
